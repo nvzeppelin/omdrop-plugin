@@ -23,11 +23,24 @@ Generic completion notifications display the received filename but do not open i
 
 ## Build
 
-Build and install the frontend:
+The frontend requires CMake 3.21 or newer, a C++17 compiler, and Qt 6.4 or newer with Qt Quick, Qt Quick Controls 2, Qt Quick Dialogs, and Qt Widgets. Install the build dependencies for your distribution:
+
+```sh
+# Debian or Ubuntu
+sudo apt install cmake g++ qt6-base-dev qt6-declarative-dev
+
+# Fedora
+sudo dnf install cmake gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel
+
+# Arch Linux
+sudo pacman -S --needed cmake gcc qt6-base qt6-declarative
+```
+
+Configure, build, and install the frontend:
 
 ```sh
 cmake -S desktop -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build build
+cmake --build build --parallel
 sudo cmake --install build
 ```
 
@@ -39,4 +52,14 @@ The standalone frontend still requires the packaged Omdrop runtime and the radio
 - Debian/Ubuntu: `debian/`
 - Fedora: `packaging/fedora/omdrop.spec`
 
-Debian builds use `dpkg-buildpackage -us -uc` from the repository root. Fedora builds use the spec after placing the versioned source archive in the RPM build tree's `SOURCES` directory. These recipes build local packages; publishing distro repository packages is a separate release/distribution step.
+Install the recipe's build dependencies, then run the matching script as an ordinary user:
+
+```sh
+packaging/build-arch.sh
+packaging/build-deb.sh
+packaging/build-rpm.sh
+```
+
+Each script packages the current working tree and writes the package and SHA-256 file to `dist/`. Pass an output directory as the first argument to write elsewhere. GitHub Actions also builds Arch packages for x86_64 and aarch64, Debian packages for amd64, and Fedora packages for x86_64 on pull requests and version tags. Version tags publish the built packages as GitHub Release assets; publishing to distro repositories is a separate release/distribution step.
+
+The local scripts require Git and GNU tar in addition to the dependencies declared by each distro's package recipe.

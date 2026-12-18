@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/Omdrop/Desktop">
+    <file alias="qmldir">/workspaces/omdrop-plugin/build-desktop/Omdrop/Desktop/qmldir</file>
+  </qresource>
+</RCC>
+
