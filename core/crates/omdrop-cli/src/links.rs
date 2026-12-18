@@ -195,10 +195,10 @@ pub fn cmd_open_link(args: &[OsString]) -> i32 {
 
 fn open_link(f: &Path) -> i32 {
     if let Some(url) = link_target(f) {
-        if have("xdg-open") {
-            return run_quiet("xdg-open", &[url.as_str()]);
+        if have("omarchy-launch-browser") {
+            return run_quiet("omarchy-launch-browser", &[url]);
         }
-        return run_quiet("omarchy-launch-browser", &[url]);
+        return run_quiet("xdg-open", &[url.as_str()]);
     }
     let why = match link_url(f) {
         Some(raw) if raw.contains(':') => format!(

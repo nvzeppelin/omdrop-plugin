@@ -1215,7 +1215,7 @@ pub fn cmd_setup(args: &[String]) -> i32 {
         outln!("Everything omdrop sets up for you was already in place.");
     }
     let missing = prereqs_missing();
-    if missing.is_empty() {
+    if desktop || missing.is_empty() {
         outln!(
             "\nReady. Turn receiving on from {}, or run: omdrop on",
             if install_plugin {
