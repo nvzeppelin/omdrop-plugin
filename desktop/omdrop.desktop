@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Omdrop
+Comment=Send and receive files with nearby Apple devices
+Exec=omdrop-desktop
+Icon=omdrop
+Terminal=false
+Categories=Network;FileTransfer;
+StartupNotify=true

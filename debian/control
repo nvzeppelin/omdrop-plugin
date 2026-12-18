@@ -1,0 +1,17 @@
+Source: omdrop
+Section: net
+Priority: optional
+Maintainer: Netmojo Systems <56850867+netmojo@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), cargo (>= 1.88), rustc (>= 1.88), cmake, pkg-config, libssl-dev, qt6-base-dev, qt6-declarative-dev
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/netmojo-systems/omdrop-plugin
+
+Package: omdrop
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, openssl, polkitd, systemd, xdg-utils, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-window
+Recommends: libnotify-bin, bluez, ufw
+Description: Send and receive files with nearby Apple devices
+ Omdrop provides a desktop application, command line tools, and a receiver
+ for Apple AirDrop transfers. A compatible radio backend and supported Wi-Fi
+ hardware are required and are installed separately.

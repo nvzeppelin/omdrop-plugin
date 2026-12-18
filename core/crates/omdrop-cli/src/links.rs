@@ -195,6 +195,9 @@ pub fn cmd_open_link(args: &[OsString]) -> i32 {
 
 fn open_link(f: &Path) -> i32 {
     if let Some(url) = link_target(f) {
+        if have("xdg-open") {
+            return run_quiet("xdg-open", &[url.as_str()]);
+        }
         return run_quiet("omarchy-launch-browser", &[url]);
     }
     let why = match link_url(f) {
@@ -205,7 +208,12 @@ fn open_link(f: &Path) -> i32 {
         _ => "There is no web link in it.".to_string(),
     };
     let title = format!("Can't open {}", basename(f.as_os_str()).to_string_lossy());
-    if run_quiet("omarchy-notification-send", &[title.as_str(), why.as_str()]) != 0 {
+    let notified = if have("notify-send") {
+        run_quiet("notify-send", &[title.as_str(), why.as_str()])
+    } else {
+        run_quiet("omarchy-notification-send", &[title.as_str(), why.as_str()])
+    };
+    if notified != 0 {
         errln!("omdrop: can't open {}: {why}", f.display());
     }
     1
@@ -788,12 +796,12 @@ pub fn cmd_handle(args: &[OsString]) -> i32 {
     let mut argv: Vec<OsString> = vec![
         "-t".into(),
         "8000".into(),
-        title,
+        title.clone(),
         format!("{what} (or click this)").into(),
     ];
-    if let Some(image) = image {
+    if let Some(image) = image.as_ref() {
         argv.push("--image".into());
-        argv.push(image.into_os_string());
+        argv.push(image.as_os_str().to_owned());
     }
     argv.extend([
         OsString::from("--exec"),
@@ -802,7 +810,21 @@ pub fn cmd_handle(args: &[OsString]) -> i32 {
         "open".into(),
         f.as_os_str().to_owned(),
     ]);
-    if crate::proc::run_no_stdout("omarchy-notification-send", &argv) != 0 {
+    let notified = if have("omarchy-notification-send") {
+        crate::proc::run_no_stdout("omarchy-notification-send", &argv)
+    } else if have("notify-send") {
+        let body = format!("{what} (open Omdrop to view)");
+        let mut args: Vec<OsString> = Vec::new();
+        if let Some(image) = image.as_ref() {
+            args.push("--icon".into());
+            args.push(image.as_os_str().to_owned());
+        }
+        args.extend([title, body.into()]);
+        crate::proc::run_no_stdout("notify-send", &args)
+    } else {
+        1
+    };
+    if notified != 0 {
         errln!("omdrop: notification failed for {}", f.display());
     }
     0

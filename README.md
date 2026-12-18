@@ -1,6 +1,6 @@
 # Omdrop
 
-AirDrop for [Omarchy](https://omarchy.org), on Macs and PCs. Send and receive files and web links with nearby iPhones, iPads, and Macs, in both Everyone and Contacts Only mode.
+AirDrop for Linux, on Macs and PCs. Omdrop runs as a standalone desktop app on supported Linux distributions and as a bar widget on [Omarchy](https://omarchy.org). Send and receive files and web links with nearby iPhones, iPads, and Macs, in both Everyone and Contacts Only mode.
 
 ![Omdrop: AirDrop for Omarchy, on Macs and PCs. The panel shows the device header and switch, nearby devices above a signal-strength radar, and rows for Received, Visible for, Receive from, and Settings.](preview.png)
 
@@ -17,7 +17,29 @@ Omdrop 1.0 requires one radio backend with version 1 hooks to provide `awdl0` (A
 
 See [docs/radio-backend.md](docs/radio-backend.md) for what a backend provides. [LocalSend](https://localsend.org), which ships with Omarchy, is an open alternative that requires its app on every device.
 
-## Install
+## Standalone desktop app
+
+The `omdrop` package includes the Qt Quick desktop app, a system tray entry, the command-line tools, and the receiving service. This repository provides package build definitions for Arch Linux, Debian/Ubuntu, and Fedora; see [docs/desktop-app.md](docs/desktop-app.md). The app appears as **Omdrop** in the application launcher. Close the window to keep it in the system tray when a tray host is available.
+
+On first use, choose **Set up Omdrop for this desktop** in the app, or run:
+
+```bash
+omdrop setup --desktop
+```
+
+This installs the per-user receiving service and received-link handler without installing or enabling an Omarchy plugin. The radio backend is separate and hardware-specific; the supported backend and Wi-Fi requirements are listed below. A desktop app cannot make an unsupported Wi-Fi adapter compatible.
+
+The desktop frontend can be built from this checkout with Qt 6.4 or newer and CMake:
+
+```bash
+cmake -S desktop -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
+```
+
+The app also requires the `omdrop` runtime package and a version 1 radio backend for the computer's Wi-Fi hardware.
+
+## Omarchy plugin install
 
 The `omdrop` package installs the Rust command at `/usr/bin/omdrop`, its helpers in `/usr/lib/omdrop-core`, and the panel in `/usr/share/omdrop`. The plugin no longer runs Python or Bash as an alternative to Rust. Radio backends such as omdrop-awdl still use Python helpers.
 

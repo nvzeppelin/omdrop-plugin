@@ -1,0 +1,33 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	cmake -S desktop -B build-desktop -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+
+override_dh_auto_build:
+	cargo build --locked --release --workspace --manifest-path core/Cargo.toml
+	cmake --build build-desktop --parallel
+
+override_dh_auto_install:
+	DESTDIR=debian/omdrop cmake --install build-desktop
+	install -Dm755 core/target/release/omdrop debian/omdrop/usr/bin/omdrop
+	install -Dm755 core/target/release/omdrop-radio core/target/release/omdrop-receiver \
+		core/target/release/omdrop-adv core/target/release/airdrop-send \
+		core/target/release/send-to-peer -t debian/omdrop/usr/lib/omdrop-core
+	install -Dm644 share/airdrop-receiver.service debian/omdrop/usr/share/omdrop/share/airdrop-receiver.service
+	install -Dm644 core/packaging/org.omarchy.omdrop.radio.policy \
+		debian/omdrop/usr/share/polkit-1/actions/org.omarchy.omdrop.radio.policy
+	install -Dm644 desktop/omdrop.desktop debian/omdrop/usr/share/applications/omdrop.desktop
+	install -Dm644 desktop/omdrop.svg debian/omdrop/usr/share/icons/hicolor/scalable/apps/omdrop.svg
+	install -Dm644 LICENSE debian/omdrop/usr/share/licenses/omdrop/LICENSE
+	install -Dm644 manifest.json Panel.qml Radar.qml OmdropIcon.qml EveryBar.js preview.png README.md \
+		debian/omdrop/usr/share/omdrop/
+	cp -a share/sounds debian/omdrop/usr/share/omdrop/share/
+	cp -a skills docs debian/omdrop/usr/share/omdrop/
+
+override_dh_auto_test:
+	cargo test --locked --workspace --manifest-path core/Cargo.toml
