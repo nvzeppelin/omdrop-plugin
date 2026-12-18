@@ -135,6 +135,8 @@ pub fn identity_notice(msg: &str) {
     errln!("{msg}");
     if have("omarchy-notification-send") {
         crate::proc::run_quiet("omarchy-notification-send", &["-t", "8000", "Omdrop", msg]);
+    } else if have("notify-send") {
+        crate::proc::run_quiet("notify-send", &["Omdrop", msg]);
     }
 }
 

@@ -1,8 +1,8 @@
 # omdrop-core
 
-The radio-independent half of Omdrop, AirDrop for Omarchy, in Rust: the `omdrop` command, the AirDrop receiver and sender, identity, the advertisers, and the one root entry point. It lives in `core/` of the [omdrop-plugin](https://github.com/netmojo-systems/omdrop-plugin) repository, beside the panel that uses it. A radio backend supplies the hooks that bring up `awdl0`; see [the backend contract](docs/backend-contract.md).
+The radio-independent half of Omdrop, AirDrop for Linux, in Rust: the `omdrop` command, the AirDrop receiver and sender, identity, the advertisers, and the one root entry point. It lives in `core/` of the [omdrop-plugin](https://github.com/netmojo-systems/omdrop-plugin) repository. The repository also contains a standalone Qt Quick desktop app and the Omarchy panel. A radio backend supplies the hooks that bring up `awdl0`; see [the backend contract](docs/backend-contract.md).
 
-The `omdrop` package installs the Rust runtime and the panel assets together. `/usr/bin/omdrop` is the command for both the panel and the terminal. The panel and skill live in `/usr/share/omdrop`. See [installation](../README.md#install).
+The `omdrop` package installs the Rust runtime, standalone desktop app, and Omarchy panel assets together. `/usr/bin/omdrop` is the command for the app and terminal; `/usr/bin/omdrop-desktop` opens the desktop UI. The panel and skill live in `/usr/share/omdrop`. See [installation](../README.md#standalone-desktop-app).
 
 The Intel T2 MacBook Pro (BCM4364) verification used stock omdrop-core with omdrop-kait2en-radio ([#146](https://github.com/netmojo-systems/omdrop-plugin/issues/146), [#162](https://github.com/netmojo-systems/omdrop-plugin/issues/162)). This verifies that backend, not the 1.0 package upgrade.
 

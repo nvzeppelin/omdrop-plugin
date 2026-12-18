@@ -1,0 +1,14 @@
+-rootPath
+/workspaces/omdrop-plugin/desktop
+-cmake-output
+-output-file
+/workspaces/omdrop-plugin/build-desktop/.qt_plugins/Qt6_QmlPlugins_Imports_omdrop-desktop.cmake
+-importPath
+/workspaces/omdrop-plugin/build-desktop/Omdrop/Desktop
+-importPath
+/workspaces/omdrop-plugin/build-desktop
+-importPath
+/usr/lib/x86_64-linux-gnu/qt6/qml
+-qrcFiles
+/workspaces/omdrop-plugin/build-desktop/.rcc/qmake_Omdrop_Desktop.qrc
+/workspaces/omdrop-plugin/build-desktop/.rcc/omdrop-desktop_raw_qml_0.qrc

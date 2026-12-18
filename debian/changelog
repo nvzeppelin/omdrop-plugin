@@ -1,0 +1,5 @@
+omdrop (1.0.1) unstable; urgency=medium
+
+  * Initial standalone desktop application and runtime package.
+
+ -- Netmojo Systems <56850867+netmojo@users.noreply.github.com>  Fri, 18 Dec 2026 20:00:00 +0000

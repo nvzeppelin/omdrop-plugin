@@ -963,6 +963,14 @@ pub fn unit_install(plugin: &Path) -> bool {
 /// something. Shared with require_unit, so the first `omdrop on` sets up a
 /// fresh install without being asked.
 pub fn setup_install() -> bool {
+    setup_install_with_plugin(omarchy_plugin_available())
+}
+
+fn omarchy_plugin_available() -> bool {
+    crate::util::have("omarchy-shell") && crate::util::have("omarchy-plugin-enable")
+}
+
+fn setup_install_with_plugin(install_plugin: bool) -> bool {
     let c = ctx();
     let plugin = c.plugin_dir().unwrap_or_else(|| {
         die("omdrop cannot tell where it is installed, so it did not change anything.")
@@ -971,7 +979,9 @@ pub fn setup_install() -> bool {
     if did {
         outln!("Set up the service that receives files.");
     }
-    did |= setup_packaged_plugin(plugin);
+    if install_plugin {
+        did |= setup_packaged_plugin(plugin);
+    }
     // Received links are stored as .url files, and a Mac may send a .webloc.
     if crate::links::links_install(c.command_path()) {
         did = true;
@@ -1194,13 +1204,26 @@ fn manifest_version(dir: &Path) -> Option<String> {
     v.get("version")?.as_str().map(str::to_string)
 }
 
-pub fn cmd_setup() -> i32 {
-    if !setup_install() {
+pub fn cmd_setup(args: &[String]) -> i32 {
+    let desktop = match args {
+        [] => false,
+        [arg] if arg == "--desktop" => true,
+        _ => die("usage: omdrop setup [--desktop]"),
+    };
+    let install_plugin = !desktop && omarchy_plugin_available();
+    if !setup_install_with_plugin(install_plugin) {
         outln!("Everything omdrop sets up for you was already in place.");
     }
     let missing = prereqs_missing();
     if missing.is_empty() {
-        outln!("\nReady. Turn receiving on from the bar, or run: omdrop on");
+        outln!(
+            "\nReady. Turn receiving on from {}, or run: omdrop on",
+            if install_plugin {
+                "the bar"
+            } else {
+                "the Omdrop app"
+            }
+        );
     } else {
         outln!("\nNot ready to receive yet:");
         for (_, say) in &missing {

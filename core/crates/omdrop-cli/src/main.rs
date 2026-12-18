@@ -90,9 +90,10 @@ const USAGE: &str = r#"omdrop -- send and receive files with nearby Apple device
                     holds an identical copy
   identity 1password use ITEM | off
                     use an identity already in 1Password, or stop using it
-  setup             install what receiving needs: the service, the name Macs
+  setup [--desktop] install what receiving needs: the service, the name Macs
                     see, this computer's certificate, and the handler that
-                    opens received links on double-click. Safe to run again.
+                    opens received links on double-click. --desktop skips
+                    Omarchy plugin and bar setup. Safe to run again.
   doctor [--json]   what is still missing before this can receive
   install-driver    build and install the Wi-Fi driver, in a terminal you watch
   firewall ACTION   install or remove Omdrop's narrow UFW receiver rule
@@ -174,7 +175,7 @@ fn main() {
         "visibility" | "vis" | "viz" => status::cmd_visibility(&s),
         "senders" => status::cmd_senders(&s),
         "identity" => identity::cmd_identity(&s),
-        "setup" => window::cmd_setup(),
+        "setup" => window::cmd_setup(&s),
         "doctor" => driver::cmd_doctor(&s),
         "links" => links::cmd_links(&s),
         "skill" | "skills" => links::cmd_skill(&s),

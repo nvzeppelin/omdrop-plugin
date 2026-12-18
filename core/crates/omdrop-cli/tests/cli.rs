@@ -3463,6 +3463,31 @@ fn setup_links_a_packaged_plugin_into_the_shells_plugins_once() {
 }
 
 #[test]
+fn desktop_setup_installs_receiving_without_omarchy_plugin_integration() {
+    let f = Fixture::new();
+    packaged(&f);
+    let (out, ev) = f.run(&["setup", "--desktop"], &[]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert!(
+        f.root
+            .join("home/.config/systemd/user/airdrop-receiver.service")
+            .is_file()
+    );
+    assert!(
+        !f.root
+            .join("home/.config/omarchy/plugins/netmojo.omdrop")
+            .exists()
+    );
+    assert!(!ev.contains("omarchy-shell"), "{ev}");
+    assert!(!ev.contains("omarchy-plugin-enable"), "{ev}");
+    assert!(
+        text(&out.stdout).contains("Ready. Turn receiving on from the Omdrop app"),
+        "{}",
+        text(&out.stdout)
+    );
+}
+
+#[test]
 fn setup_from_a_checkout_links_nothing() {
     let f = Fixture::new();
     let config = f.root.join("xdg-config");

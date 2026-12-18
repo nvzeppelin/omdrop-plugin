@@ -55,6 +55,13 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
 
+For standalone desktop UI changes, build the Qt Quick app with Qt 6.4 or newer:
+
+```bash
+cmake -S desktop -B build-desktop -DCMAKE_BUILD_TYPE=Release
+cmake --build build-desktop
+```
+
 ### Runtime and packaging
 
 The [Rust workspace](core/README.md) provides `/usr/bin/omdrop` and the helpers in `/usr/lib/omdrop-core`. The same package installs the panel and assets in `/usr/share/omdrop`. Keep runtime changes in Rust. `bin/install-omdrop` is a standalone POSIX shell installer for plugin checkouts. To install a package built from your branch, run `./bin/install-omdrop --local-build`.

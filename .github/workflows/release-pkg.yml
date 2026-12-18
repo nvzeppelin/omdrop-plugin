@@ -7,6 +7,16 @@ on:
   pull_request:
     paths:
       - ".github/workflows/release-pkg.yml"
+      - "core/**"
+      - "debian/**"
+      - "desktop/**"
+      - "*.js"
+      - "*.json"
+      - "*.qml"
+      - "packaging/**"
+      - "share/**"
+      - "README.md"
+      - "LICENSE"
       - "omarchy-pkgs/pkgbuilds/omdrop/**"
   workflow_dispatch:
     inputs:
@@ -28,7 +38,7 @@ jobs:
         run: >-
           pacman --disable-sandbox -Syu --noconfirm --needed
           base-devel zstd git rust openssl polkit systemd iproute2
-          dbus
+          dbus cmake qt6-base qt6-declarative
 
       - name: Checkout source
         uses: actions/checkout@v7
@@ -43,36 +53,25 @@ jobs:
           ARCH: x86_64
         run: |
           set -euo pipefail
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          archive_ref="HEAD"
+          pkgver=$(sed -n 's/^pkgver=//p' omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD)
           if [ "${EVENT}" != "pull_request" ]; then
             git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || {
               echo "error: ${TAG} is not a git tag" >&2
               exit 1
             }
-            archive_ref="refs/tags/${TAG}"
           fi
-
-          useradd --create-home builder
-          mkdir -p /tmp/pkgbuild /tmp/out
-          cp omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD omarchy-pkgs/pkgbuilds/omdrop/omdrop.install /tmp/pkgbuild/
-
-          pkgver=$(sed -n 's/^pkgver=//p' /tmp/pkgbuild/PKGBUILD)
-          pkgrel=$(sed -n 's/^pkgrel=//p' /tmp/pkgbuild/PKGBUILD)
           if [ "${EVENT}" != "pull_request" ] && [ "${TAG}" != "v${pkgver}" ]; then
             echo "error: tag ${TAG} does not match PKGBUILD pkgver v${pkgver}" >&2
             exit 1
           fi
 
-          git archive --format=tar.gz --prefix="omdrop-plugin-${pkgver}/" "${archive_ref}" \
-            > "/tmp/pkgbuild/omdrop-${pkgver}.tar.gz"
-          tar_sha=$(sha256sum "/tmp/pkgbuild/omdrop-${pkgver}.tar.gz" | awk '{print $1}')
-          sed -i "s/^sha256sums=.*/sha256sums=('${tar_sha}')/" /tmp/pkgbuild/PKGBUILD
-
-          chown -R builder:builder /tmp/pkgbuild /tmp/out
-          su builder -c "cd /tmp/pkgbuild && PKGDEST=/tmp/out PKGEXT='.pkg.tar.zst' makepkg --cleanbuild --force"
+          useradd --create-home builder
+          mkdir -p /tmp/out
+          chown -R builder:builder "$GITHUB_WORKSPACE" /tmp/out
+          su builder -c "cd '$GITHUB_WORKSPACE' && packaging/build-arch.sh /tmp/out"
 
           cd /tmp/out
+          pkgrel=$(sed -n 's/^pkgrel=//p' "$GITHUB_WORKSPACE/omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD")
           pkg="omdrop-${pkgver}-${pkgrel}-${ARCH}.pkg.tar.zst"
           test -f "$pkg"
           bsdtar -xOf "$pkg" .PKGINFO | grep -qx "arch = ${ARCH}" || {
@@ -80,7 +79,7 @@ jobs:
             bsdtar -xOf "$pkg" .PKGINFO | grep '^arch =' >&2 || true
             exit 1
           }
-          sha256sum "$pkg" > "${pkg}.sha256"
+          sha256sum -c "${pkg}.sha256"
           ls -la
 
       - name: Upload package artifact
@@ -101,34 +100,23 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
           fetch-depth: 0
 
-      - name: Prepare verified source archive and official Arch Linux ARM image
+      - name: Verify package tag and prepare official Arch Linux ARM image
         env:
           EVENT: ${{ github.event_name }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          archive_ref="HEAD"
+          pkgver=$(sed -n 's/^pkgver=//p' omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD)
           if [ "${EVENT}" != "pull_request" ]; then
             git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || {
               echo "error: ${TAG} is not a git tag" >&2
               exit 1
             }
-            archive_ref="refs/tags/${TAG}"
+            if [ "${TAG}" != "v${pkgver}" ]; then
+              echo "error: tag ${TAG} does not match PKGBUILD pkgver v${pkgver}" >&2
+              exit 1
+            fi
           fi
-
-          mkdir -p /tmp/pkgbuild /tmp/out
-          cp omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD omarchy-pkgs/pkgbuilds/omdrop/omdrop.install /tmp/pkgbuild/
-
-          pkgver=$(sed -n 's/^pkgver=//p' /tmp/pkgbuild/PKGBUILD)
-          if [ "${EVENT}" != "pull_request" ] && [ "${TAG}" != "v${pkgver}" ]; then
-            echo "error: tag ${TAG} does not match PKGBUILD pkgver v${pkgver}" >&2
-            exit 1
-          fi
-
-          git archive --format=tar.gz --prefix="omdrop-plugin-${pkgver}/" "${archive_ref}" \
-            > "/tmp/pkgbuild/omdrop-${pkgver}.tar.gz"
-          tar_sha=$(sha256sum "/tmp/pkgbuild/omdrop-${pkgver}.tar.gz" | awk '{print $1}')
-          sed -i "s/^sha256sums=.*/sha256sums=('${tar_sha}')/" /tmp/pkgbuild/PKGBUILD
 
           # Download official Arch Linux ARM rootfs + detached signature over HTTPS
           # and verify against the pinned Arch Linux ARM Build System GPG key.
@@ -164,8 +152,8 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm \
-            -v /tmp/pkgbuild:/pkgbuild \
             -v /tmp/out:/out \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
             archlinuxarm-verified:local \
             /bin/bash -euo pipefail -c '
               if [ ! -s /etc/resolv.conf ]; then
@@ -177,15 +165,15 @@ jobs:
               pacman --disable-sandbox -Syu --noconfirm --needed \
                 --ignore "linux-aarch64,linux-firmware*" \
                 base-devel zstd git rust openssl polkit systemd iproute2 \
-                dbus
+                dbus cmake qt6-base qt6-declarative
 
-              pkgver=$(sed -n "s/^pkgver=//p" /pkgbuild/PKGBUILD)
-              pkgrel=$(sed -n "s/^pkgrel=//p" /pkgbuild/PKGBUILD)
               useradd --create-home builder
-              chown -R builder:builder /pkgbuild /out
-              su builder -c "cd /pkgbuild && PKGDEST=/out PKGEXT=.pkg.tar.zst makepkg --cleanbuild --force"
+              chown -R builder:builder /out
+              su builder -c "git config --global --add safe.directory /src && cd /src && packaging/build-arch.sh /out"
 
               cd /out
+              pkgver=$(sed -n "s/^pkgver=//p" /src/omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD)
+              pkgrel=$(sed -n "s/^pkgrel=//p" /src/omarchy-pkgs/pkgbuilds/omdrop/PKGBUILD)
               pkg="omdrop-${pkgver}-${pkgrel}-aarch64.pkg.tar.zst"
               test -f "$pkg"
               bsdtar -xOf "$pkg" .PKGINFO | grep -qx "arch = aarch64" || {
@@ -193,7 +181,7 @@ jobs:
                 bsdtar -xOf "$pkg" .PKGINFO | grep "^arch =" >&2 || true
                 exit 1
               }
-              sha256sum "$pkg" > "${pkg}.sha256"
+              sha256sum -c "${pkg}.sha256"
               ls -la
             '
 
@@ -206,9 +194,63 @@ jobs:
             /tmp/out/omdrop-*.pkg.tar.zst.sha256
           if-no-files-found: error
 
+  build-deb:
+    runs-on: ubuntu-latest
+    container: debian:unstable-slim
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates cargo cmake dbus debhelper dpkg-dev git iproute2 \
+            libssl-dev pkg-config python3 qt6-base-dev qt6-declarative-dev \
+            rustc build-essential tar
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
+          fetch-depth: 0
+      - name: Build Debian package
+        run: |
+          useradd --create-home builder
+          mkdir -p /tmp/out
+          chown -R builder:builder "$GITHUB_WORKSPACE" /tmp/out
+          su builder -c "cd '$GITHUB_WORKSPACE' && packaging/build-deb.sh /tmp/out"
+      - name: Upload Debian package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omdrop-deb-amd64
+          path: /tmp/out/*
+          if-no-files-found: error
+
+  build-rpm:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf install -y cargo cmake dbus-daemon gcc-c++ git iproute tar \
+            openssl-devel pkgconf-pkg-config python3 qt6-qtbase-devel \
+            qt6-qtdeclarative-devel rpm-build rust
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
+          fetch-depth: 0
+      - name: Build Fedora package
+        run: |
+          useradd --create-home builder
+          mkdir -p /tmp/out
+          chown -R builder:builder "$GITHUB_WORKSPACE" /tmp/out
+          su builder -c "cd '$GITHUB_WORKSPACE' && packaging/build-rpm.sh /tmp/out"
+      - name: Upload Fedora package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omdrop-rpm-x86_64
+          path: /tmp/out/*
+          if-no-files-found: error
+
   publish:
     if: github.event_name != 'pull_request'
-    needs: [build-x86_64, build-aarch64]
+    needs: [build-x86_64, build-aarch64, build-deb, build-rpm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -217,7 +259,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: omdrop-pkg-*
+          pattern: omdrop-*
           merge-multiple: true
 
       - name: Attach packages to GitHub Release
